@@ -58,3 +58,9 @@ ul.tags li { margin: 0 0 .3rem; break-inside: avoid; }
 ul.tags b { font-weight: normal; font-style: italic; }
 footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--mute); }
 footer a { color: var(--mute); }
+
+/* movies */
+ul.films { list-style: none; padding: 0; }
+ul.films li { margin: 0 0 .5rem; }
+ul.films .mute { font-size: .72rem; }
+.comment { color: var(--mute); font-style: italic; }
