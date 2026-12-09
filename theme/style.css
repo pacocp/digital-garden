@@ -13,11 +13,11 @@ body {
   background: var(--bg); color: var(--fg); font: 1rem/1.6 var(--serif);
 }
 header, footer, nav, .meta, .pagefoot, .months, .mute, code, pre { font-family: var(--mono); font-size: .78rem; }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 1.5rem; margin-bottom: 3.5rem; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem 1.5rem; margin-bottom: 3.5rem; }
 .site { display: inline-flex; align-items: center; gap: .5rem; font-weight: bold; color: var(--fg); text-decoration: none; }
-nav { display: flex; gap: 1.1rem; }
-nav a { display: inline-flex; flex-direction: column; align-items: center; gap: .3rem; color: var(--fg); text-decoration: none; }
-svg.icon { width: 32px; height: 32px; display: block; }
+nav { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; }
+nav a { display: inline-flex; align-items: center; gap: .35rem; color: var(--fg); text-decoration: none; }
+svg.icon { width: 16px; height: 16px; display: block; flex: none; }
 svg.scene { width: 100%; height: auto; display: block; margin: 0 0 2rem; }
 nav a.here, nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
