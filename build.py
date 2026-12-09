@@ -39,8 +39,10 @@ SECTIONS = {
     "languages": "collections", "useful-resources": "collections",
 }
 
-NAV = [("log", "index.html"), ("knowledge", "knowledge.html"),
-       ("collections", "collections.html"), ("coffee", "coffee-journal.html")]
+# label, page, drawing in theme/art/
+NAV = [("log", "index.html", "log"), ("knowledge", "knowledge.html", "knowledge"),
+       ("collections", "collections.html", "collections"),
+       ("coffee", "coffee-journal.html", "coffee")]
 
 ROOT = Path(__file__).resolve().parent
 DOCS, JOURNAL, MEDIA = ROOT / "docs", ROOT / "journal", ROOT / "media"
@@ -134,6 +136,33 @@ def process_image(src, dst_dir, stem, keep_name=False):
     return name
 
 
+# --- 1-bit art ----------------------------------------------------------------
+# theme/art/*.txt are pixel drawings: '#' ink, ':' 50% dither, anything else blank.
+# They become inline SVGs in the text colour, so they follow dark mode.
+
+def art(name, cls="art"):
+    f = THEME / "art" / f"{name}.txt"
+    if not f.exists():
+        return ""
+    rows = [r.rstrip("\n") for r in f.read_text().splitlines() if r.strip()]
+    w, h = max(map(len, rows)), len(rows)
+    path = []
+    for y, row in enumerate(rows):
+        def ink(x):
+            return row[x] == "#" or (row[x] == ":" and (x + y) % 2 == 0)
+        x = 0
+        while x < len(row):
+            if ink(x):
+                start = x
+                while x < len(row) and ink(x):
+                    x += 1
+                path.append(f"M{start} {y}h{x - start}v1h-{x - start}z")
+            else:
+                x += 1
+    return (f'<svg class="{cls}" viewBox="0 0 {w} {h}" shape-rendering="crispEdges" '
+            f'aria-hidden="true"><path fill="currentColor" d="{"".join(path)}"/></svg>')
+
+
 # --- pages --------------------------------------------------------------------
 
 TEMPLATE = (THEME / "page.html").read_text()
@@ -142,11 +171,12 @@ TODAY = date.today().isoformat()
 
 def write_page(slug, title, body, here=None):
     nav = " ".join(
-        f'<a href="{href}"{" class=here" if label == here else ""}>{label}</a>'
-        for label, href in NAV)
+        f'<a href="{href}"{" class=here" if label == here else ""}>{art(icon, "icon")}{label}</a>'
+        for label, href, icon in NAV)
     page = (TEMPLATE.replace("{{site}}", esc(SITE_NAME))
             .replace("{{title}}", esc(title))
             .replace("{{nav}}", nav)
+            .replace("{{mark}}", art("mark", "icon"))
             .replace("{{body}}", body)
             .replace("{{year}}", TODAY[:4])
             .replace("{{source}}", SOURCE_URL)
@@ -354,7 +384,7 @@ def build_home(pages, entries):
                 months[d[:7]]["edits"].add(p["slug"])
 
     intro = pages.get("index", {}).get("text", "")
-    body = [render_md(intro)]
+    body = [art("home", "scene"), render_md(intro)]
     order = sorted(months, reverse=True)
     body.append('<p class="months">' + " ".join(
         f'<a href="#{month_id(ym)}">{month_name(ym)[:3].lower()} {ym[:4]}</a>' for ym in order) + "</p>")
