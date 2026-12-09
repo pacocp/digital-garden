@@ -7,3 +7,4 @@
 - "Young man, in mathematics you don't understand things. You just get used to them" -- John Von Neumann
 - "Vive como si fueses a ser inmortal" -- Miguel Rellán
 - "En esta vida solo da tiempo a ser amateur" -- Charles Chaplin
+- "El amor es una partitura que se escribe mientras la tocamos" -- Unknown
