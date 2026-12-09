@@ -1,0 +1,93 @@
+# Movies I have watched. One per line, newest at the top, fields separated by |
+#   date watched | title | director | year | rating 1-5 | what I thought
+# Only date and title are needed. The date can be 2026-12-09, 2026-12 or just 2026.
+# Lines starting with # are ignored.
+
+2021 | Soul | Pete Docter | 2020
+2021 | Green Book | Peter Farrelly | 2018
+2021 | El viento que agita la cebada | Ken Loach | 2006
+2021 | La revolución silenciosa | Lars Kraume | 2018
+2021 | Eden: Lost in music | Mia Hansen-Løve | 2014
+2021 | La Juventud | Paolo Sorrentino | 2015
+2021 | Días de radio | Woody Allen | 1987
+2021 | Mientras dure la guerra | Alejandro Amenábar | 2019
+2021 | El disidente | Bryan Fogel | 2020
+2021 | El infiltrado | Mads Brügger | 2020
+2021 | Vernon Subutex T1 |  | 2019
+2021 | Dead Set |  | 2008
+2021 | Parliament T1 |  | 2020
+2021 | American Graffiti | George Lucas | 1973
+2021 | El amor es extraño | Ira Sachs | 2014
+2021 | Cryptopia: Bitcoin, Blockchains, and the Future of the Internet | Torsten Hoffmann | 2020
+2021 | El juicio de los 7 de Chicago | Aaron Sorkin | 2020
+2021 | El cuento de las comadrejas | Juan José Campanella | 2019
+2021 | Coded Bias | Shalini Kantayya | 2020
+2021 | Loco por ella | Dani de la Orden | 2021
+2021 | Nomadland | Chloé Zhao | 2020
+2021 | Un pez llamado Wanda | Charles Crichton | 1988
+2020 | Parásitos | Bong Joon Ho | 2019
+2020 | El hoyo | Galder Gaztelu-Urrutia | 2019
+2020 | Hogar | David Pastor, Àlex Pastor | 2020
+2020 | Canino | Yorgos Lanthimos | 2009
+2020 | Ready Player One | Steven Spielberg | 2018
+2020 | Mujercitas | Greta Gerwig | 2019
+2020 | Joker | Todd Phillips | 2019
+2020 | Jane | Brett Morgen | 2017
+2020 | The Legend of Cocaine Island | Theo Love | 2018
+2020 | 6 en la sombra | Michael Bay | 2019
+2020 | La historia de Pixar | Leslie Iwerks | 2007
+2020 | Breaking2 | Martin Desmond Roe | 2017
+2020 | 1917 | Sam Mendes | 2019
+2020 | Lady Bird | Greta Gerwig | 2017
+2020 | El odio | Mathieu Kassovitz | 1995
+2020 | La piel que habito | Pedro Almodóvar | 2011
+2020 | Nos vigilan | Werner Boote | 2015
+2020 | Desmontando a Harry | Woody Allen | 1997
+2020 | Te quiero, imbécil | Laura Mañá | 2020
+2020 | Human Nature | Adam Bolt | 2019
+2020 | cats_the_mewvie | Michael Margolis | 2020
+2020 | Girl Asleep | Rosemary Myers | 2015
+2020 | Manhattan | Woody Allen | 1979
+2020 | Lady Macbeth | William Oldroyd | 2016
+2020 | Pride | Matthew Warchus | 2014
+2020 | Star Wars: Episodio I - La amenaza fantasma | George Lucas | 1999
+2020 | El regreso | Andrey Zvyagintsev | 2003
+2020 | The Dawn Wall | Josh Lowell, Peter Mortimer | 2017
+2020 | La muerte de Stalin | Armando Iannucci | 2017
+2020 | Pura vida - The Ridge | Pablo Iraburu, Migueltxo Molina | 2012
+2020 | RocknRolla | Guy Ritchie | 2008
+2020 | Hamilton | Thomas Kail | 2020
+2020 | Obra 67 | David Sainz | 2013
+2020 | Midsommar | Ari Aster | 2019
+2020 | Banksy Most Wanted | Seamus Haley, Laurent Richard | 2020
+2020 | Madame Curie | Marjane Satrapi | 2019
+2020 | 20th Century Women | Mike Mills | 2016
+2020 | The Lobster | Yorgos Lanthimos | 2015
+2020 | Garden State | Zach Braff | 2004
+2020 | Cast away | Robert Zemeckis | 2000
+2020 | Incendies | Denis Villeneuve | 2010
+2020 | Citizenfour | Laura Poitras | 2014
+2020 | Tomorrow | Ceryl Dion | 2015
+2020 | The apartment | Billy Wilder | 1960
+2020 | A Midsummer Night's Sex Comedy | Woody Allen | 1982
+2020 | Inside Kilian Jornet | Josep Serra Mateu | 2020
+2020 | The day after | Sang-soo Hong | 2017
+2020 | And then we danced | Levan Akin | 2019
+2020 | Mr. Nobody | Jaco Van Dormael | 2009
+2020 | I'm Thinking of Ending Things | Charlie Kaufman | 2020
+2020 | Las niñas | Pilar Palomero | 2020
+2020 | The Social Dilemma | Jeff Orlowski | 2020
+2020 | Knives out | Rian Johnson | 2019
+2020 | Le jeu | Fred Cavayé | 2018
+2020 | Un asunto de familia | Hirokazu Koreeda | 2018
+2020 | El caso Fischer | Edward Zwick | 2014
+2020 | La grande bellezza | Paolo Sorrentino | 2013
+2020 | Game Night | John Francis Daley, Jonathan Goldstein | 2018
+2020 | Once | John Carney | 2007
+2020 | Sing Street | John Carney | 2016
+2020 | Coherence | James Ward Byrkit | 2013
+2020 | El orden divino | Petra Biondina Volpe | 2017
+2020 | Lo que hacemos en las sombras | Jemaine Clement | 2014
+2020 | C.R.A.Z.Y. | Jean-Marc Vallée | 2005
+2020 | Tocando el viento | Mark Herman | 1996
+2020 | Conociendo a Astrid | Pernille Fischer Christensen | 2018
