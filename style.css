@@ -68,3 +68,30 @@ ul.films .mute { font-size: .72rem; }
 img.cover { float: right; width: 4.5rem; margin: .2rem 0 .8rem 1.2rem; border: 1px solid var(--line); }
 .book.short { margin: 0 0 1.2rem; min-height: 3.6rem; }
 .book.short img.cover { width: 2.6rem; margin: 0 0 0 1rem; }
+
+/* add page */
+[hidden] { display: none !important; }
+#add label { display: block; margin: 0 0 .9rem; font-family: var(--mono); font-size: .78rem; color: var(--mute); }
+#add input:not([type=radio]), #add select, #add textarea {
+  display: block; width: 100%; margin-top: .25rem; padding: .55rem .6rem;
+  font: 1rem var(--serif); color: var(--fg); background: transparent;
+  border: 1px solid var(--line); border-radius: 0;
+}
+#add input[type=file] { font: .8rem var(--mono); }
+#add .kinds { border: 0; padding: 0; margin: 0 0 1.4rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+#add .kinds label { margin: 0; }
+#add .kinds input { position: absolute; opacity: 0; }
+#add .kinds span { display: inline-block; padding: .45rem .9rem; border: 1px solid var(--line); color: var(--fg); cursor: pointer; }
+#add .kinds input:checked + span { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+#add .kinds input:focus-visible + span { outline: 2px solid var(--accent); }
+#add button, #token-box button {
+  font: .85rem var(--mono); padding: .65rem 1.4rem; margin-top: .3rem;
+  background: var(--fg); color: var(--bg); border: 0; cursor: pointer;
+}
+#add button:disabled { opacity: .5; }
+#status { margin-top: 1rem; font-size: .9rem; }
+#status.error { color: var(--accent); }
+#status pre { white-space: pre-wrap; }
+#token-box { margin-top: 3rem; font-size: .9rem; }
+#token-box summary { font-family: var(--mono); font-size: .8rem; cursor: pointer; }
+#token-box input { width: 100%; padding: .5rem; margin: .4rem 0; font: .85rem var(--mono); background: transparent; color: var(--fg); border: 1px solid var(--line); }
