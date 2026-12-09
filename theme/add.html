@@ -1,0 +1,225 @@
+<p class="mute">Add an entry to the garden. This page is not linked from anywhere: save it to your home screen.</p>
+
+<form id="add" autocomplete="off">
+  <fieldset class="kinds">
+    <label><input type="radio" name="kind" value="coffee" checked><span>coffee</span></label>
+    <label><input type="radio" name="kind" value="book"><span>book</span></label>
+    <label><input type="radio" name="kind" value="movie"><span>movie</span></label>
+    <label><input type="radio" name="kind" value="beer"><span>beer</span></label>
+  </fieldset>
+
+  <label>date <input type="date" name="date" required></label>
+  <label><span data-for="coffee">coffee</span><span data-for="book movie">title</span><span data-for="beer">beer</span>
+    <input name="title" required></label>
+
+  <label data-for="coffee">roaster <input name="roaster"></label>
+  <label data-for="coffee">origin <input name="origin" placeholder="Ethiopia, Guji"></label>
+  <label data-for="coffee">process <input name="process" placeholder="washed, natural, honey…"></label>
+  <label data-for="coffee">method <input name="method" list="methods" placeholder="V60"></label>
+  <datalist id="methods"><option>V60</option><option>AeroPress</option><option>Espresso</option><option>Moka</option><option>French press</option><option>Chemex</option><option>Café</option></datalist>
+  <label data-for="book">author <input name="author"></label>
+  <label data-for="movie">director <input name="director"></label>
+  <label data-for="movie">year <input name="year" inputmode="numeric" maxlength="4"></label>
+  <label data-for="beer">brewery <input name="brewery"></label>
+  <label data-for="beer">style <input name="style" placeholder="tripel, IPA, stout…"></label>
+
+  <label>rating
+    <select name="rating"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <label data-for="coffee">tasting notes <input name="notes" placeholder="jasmine, peach, black tea"></label>
+  <label data-for="coffee book"><span data-for="coffee">photo</span><span data-for="book">cover photo</span>
+    <input type="file" name="photo" accept="image/*"></label>
+  <label data-for="book">or cover link <input name="coverurl" type="url" placeholder="https://…"></label>
+  <label><span data-for="coffee">what I thought</span><span data-for="book">review</span><span data-for="movie beer">comment</span>
+    <textarea name="text" rows="6"></textarea></label>
+
+  <button type="submit">save</button>
+  <div id="status" aria-live="polite"></div>
+</form>
+
+<details id="token-box">
+  <summary>one-tap saving, with photos</summary>
+  <p>Without this, <i>save</i> opens GitHub's editor with the entry filled in and you tap <i>Commit</i>.
+  With a token, <i>save</i> commits straight away, and photos are resized and uploaded too.</p>
+  <ol>
+    <li>Create a <a href="https://github.com/settings/personal-access-tokens/new">fine-grained token</a>:
+      repository access <i>only {{repo_name}}</i>, permission <i>Contents: read and write</i>.</li>
+    <li>Paste it here. It stays in this browser only.</li>
+  </ol>
+  <input id="token" type="password" placeholder="github_pat_…" autocomplete="off">
+  <button type="button" id="save-token">remember</button>
+  <button type="button" id="forget-token">forget</button>
+  <p id="token-status" class="mute"></p>
+</details>
+
+<script>
+(() => {
+  const REPO = "{{repo}}", BRANCH = "{{branch}}", KEY = "garden-token";
+  const form = document.getElementById("add");
+  const status = document.getElementById("status");
+  const tokenStatus = document.getElementById("token-status");
+  const token = () => localStorage.getItem(KEY);
+
+  const now = new Date();
+  form.date.value = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+  const kind = () => form.kind.value;
+  function show() {
+    document.querySelectorAll("[data-for]").forEach(el =>
+      el.hidden = !el.dataset.for.split(" ").includes(kind()));
+  }
+  form.addEventListener("change", e => { if (e.target.name === "kind") show(); });
+  show();
+
+  // --- text helpers ---
+  const one = s => (s || "").replace(/\s+/g, " ").trim();
+  const cell = s => one(s).replace(/\|/g, "/");
+  const slug = s => one(s).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .split(/[:(]/)[0].replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+    .split("-").slice(0, 5).join("-") || "entry";
+  const b64bytes = bytes => {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  const b64 = s => b64bytes(new TextEncoder().encode(s));
+  const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
+  const say = (html, cls = "") => { status.className = cls; status.innerHTML = html; };
+  const escape = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // --- turn the form into a file or a line ---
+  function entry(photoName) {
+    const f = Object.fromEntries(new FormData(form));
+    const k = kind(), d = f.date, t = one(f.title);
+    if (k === "coffee" || k === "book") {
+      const meta = k === "coffee"
+        ? { date: d, coffee: t, roaster: f.roaster, origin: f.origin, process: f.process,
+            method: f.method, rating: f.rating, notes: f.notes, image: photoName }
+        : { date: d, title: t, author: f.author, rating: f.rating, cover: photoName || f.coverurl };
+      const head = Object.entries(meta).filter(([, v]) => one(v)).map(([key, v]) => `${key}: ${one(v)}`).join("\n");
+      const body = (f.text || "").trim();
+      return { type: "file", dir: k === "coffee" ? "journal/coffee" : "journal/books",
+               name: `${d}-${slug(t)}`, text: `---\n${head}\n---\n${body ? body + "\n" : ""}` };
+    }
+    const fields = k === "movie"
+      ? [d, t, f.director, f.year, f.rating, f.text]
+      : [d, t, f.brewery, f.style, f.rating, f.text];
+    while (fields.length > 2 && !one(fields[fields.length - 1])) fields.pop();
+    return { type: "line", path: k === "movie" ? "journal/movies.txt" : "journal/beers.txt",
+             line: fields.map((v, i) => i === 5 ? one(v) : cell(v)).join(" | ") };
+  }
+
+  // --- GitHub API (token mode) ---
+  async function api(path, opts = {}) {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path.split("/").map(encodeURIComponent).join("/")}` +
+      (opts.method ? "" : `?ref=${BRANCH}`), {
+      ...opts,
+      headers: { Authorization: `Bearer ${token()}`, Accept: "application/vnd.github+json" },
+    });
+    if (r.status === 404 && !opts.method) return null;
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`GitHub said ${r.status}: ${data.message || "error"}`);
+    return data;
+  }
+  const put = (path, content, message, sha) =>
+    api(path, { method: "PUT", body: JSON.stringify({ message, content, branch: BRANCH, ...(sha ? { sha } : {}) }) });
+
+  async function photoB64(file) {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.85));
+    return b64bytes(new Uint8Array(await blob.arrayBuffer()));
+  }
+
+  async function saveWithToken() {
+    const photo = form.photo.files[0];
+    const e = entry();
+    if (e.type === "line") {
+      say("saving…");
+      const file = await api(e.path);
+      const old = file ? unb64(file.content) : "";
+      await put(e.path, b64(old.replace(/\n*$/, "\n") + e.line + "\n"), `Add ${e.line.split(" | ")[1]}`, file && file.sha);
+      return e.path;
+    }
+    let name = e.name;
+    for (let n = 2; await api(`${e.dir}/${name}.md`); n++) name = `${e.name}-${n}`;
+    if (photo) {
+      say("resizing and uploading the photo…");
+      await put(`${e.dir}/${name}.jpg`, await photoB64(photo), `Photo for ${name}`);
+    }
+    say("saving…");
+    // the photo has the same name as the entry, so the build finds it without an image: line
+    const text = entry().text;
+    await put(`${e.dir}/${name}.md`, b64(text), `Add ${one(form.title.value)}`);
+    return `${e.dir}/${name}.md`;
+  }
+
+  // --- GitHub editor (no token) ---
+  function saveWithEditor() {
+    const photo = form.photo.files[0];
+    const e = entry(photo && (kind() === "coffee" || kind() === "book") ? photo.name : "");
+    if (e.type === "line") {
+      const url = `https://github.com/${REPO}/edit/${BRANCH}/${e.path}`;
+      (navigator.clipboard ? navigator.clipboard.writeText(e.line) : Promise.reject())
+        .then(() => say(`Copied. In the editor, paste it on a new line at the end and tap <i>Commit changes</i>.
+                         <pre>${escape(e.line)}</pre><a href="${url}" target="_blank">open ${e.path} again</a>`))
+        .catch(() => say(`Copy this line, then paste it at the end of the file:<pre>${escape(e.line)}</pre>`));
+      window.open(url, "_blank");
+      return;
+    }
+    const url = `https://github.com/${REPO}/new/${BRANCH}/${e.dir}?filename=${encodeURIComponent(e.name + ".md")}` +
+                `&value=${encodeURIComponent(e.text)}`;
+    let msg = `Opened GitHub with the entry filled in. Check it and tap <i>Commit changes</i>.`;
+    if (photo) {
+      const generic = /^image\.\w+$/i.test(photo.name);
+      msg += `<br>Then <a href="https://github.com/${REPO}/upload/${BRANCH}/${e.dir}" target="_blank">upload the photo</a>
+              (it must keep the name <code>${escape(photo.name)}</code>).` +
+             (generic ? ` <b>Careful:</b> your phone calls every photo “${escape(photo.name)}”, so a new one would replace the last.
+                         One-tap saving below avoids this.` : "");
+    }
+    if (!window.open(url, "_blank")) location.href = url;
+    say(msg);
+  }
+
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    if (!token()) return saveWithEditor();
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    try {
+      const path = await saveWithToken();
+      say(`Saved <code>${escape(path)}</code>. The site updates in a minute or two.`, "ok");
+      ["title", "roaster", "origin", "process", "author", "director", "year", "brewery", "style",
+       "rating", "notes", "coverurl", "text"].forEach(n => form[n] && (form[n].value = ""));
+      form.photo.value = "";
+    } catch (err) {
+      say(escape(err.message), "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  // --- token box ---
+  function tokenState() {
+    tokenStatus.textContent = token() ? "A token is saved on this device: save commits directly." : "No token saved: save opens GitHub's editor.";
+  }
+  document.getElementById("save-token").onclick = async () => {
+    const t = document.getElementById("token").value.trim();
+    if (!t) return;
+    tokenStatus.textContent = "checking…";
+    const r = await fetch(`https://api.github.com/repos/${REPO}`, { headers: { Authorization: `Bearer ${t}` } });
+    const repo = await r.json().catch(() => ({}));
+    if (!r.ok || !(repo.permissions && repo.permissions.push)) {
+      tokenStatus.textContent = r.ok ? "That token cannot write to the repo: check Contents is read and write." : `GitHub said ${r.status}: ${repo.message || "error"}`;
+      return;
+    }
+    localStorage.setItem(KEY, t);
+    document.getElementById("token").value = "";
+    tokenState();
+  };
+  document.getElementById("forget-token").onclick = () => { localStorage.removeItem(KEY); tokenState(); };
+  tokenState();
+})();
+</script>

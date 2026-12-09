@@ -33,6 +33,7 @@ except ImportError:  # photos are then copied as-is
 
 SITE_NAME = "pacocp"
 SOURCE_URL = "https://github.com/pacocp/digital-garden"
+BRANCH = "main"  # the add page commits here
 IMG_MAX = 1200  # px, longest side
 DITHER = "--dither" in sys.argv
 
@@ -173,7 +174,7 @@ TEMPLATE = (THEME / "page.html").read_text()
 TODAY = date.today().isoformat()
 
 
-def write_page(slug, title, body, here=None):
+def write_page(slug, title, body, here=None, head=""):
     nav = " ".join(
         f'<a href="{href}"{" class=here" if label == here else ""}>{art(icon, "icon")}{label}</a>'
         for label, href, icon in NAV)
@@ -181,6 +182,7 @@ def write_page(slug, title, body, here=None):
             .replace("{{title}}", esc(title))
             .replace("{{nav}}", nav)
             .replace("{{mark}}", art("mark", "icon"))
+            .replace("{{head}}", head)
             .replace("{{body}}", body)
             .replace("{{year}}", TODAY[:4])
             .replace("{{source}}", SOURCE_URL)
@@ -424,7 +426,8 @@ def build_list(spec, items):
 
 # --- books (one file per book) -------------------------------------------------
 # journal/books/<date>-<name>.md with front matter: date, title, author, rating, cover.
-# cover can be an image URL; a local image with the same name as the file wins.
+# cover can be an image URL or the name of an image in journal/books/;
+# an image with the same name as the entry file is picked up too.
 
 BOOKS = JOURNAL / "books"
 
@@ -437,8 +440,10 @@ def load_books():
         meta, body = front_matter(src.read_text())
         m = re.match(r"\d{4}(-\d{2}(-\d{2})?)?", src.stem)
         when = meta.get("date") or (m.group(0) if m else "")
-        cover = meta.get("cover") if re.match(r"https?://", meta.get("cover", "")) else None
-        for c in [src.with_suffix(e) for e in IMAGE_EXT] + [src.with_suffix(e.upper()) for e in IMAGE_EXT]:
+        cover, local = meta.get("cover", ""), []
+        if not re.match(r"https?://", cover):
+            local, cover = ([BOOKS / cover] if cover else []), None
+        for c in local + [src.with_suffix(e) for e in IMAGE_EXT] + [src.with_suffix(e.upper()) for e in IMAGE_EXT]:
             if c.exists():
                 cover = "media/books/" + process_image(c, OUT / "media" / "books", src.stem)
                 break
@@ -588,6 +593,10 @@ def main():
     coffees = build_coffee(entries)
     build_home(pages, entries, journals)
     build_all_pages(pages, coffees)
+    repo = SOURCE_URL.rstrip("/").split("github.com/")[1]
+    add = ((THEME / "add.html").read_text().replace("{{repo}}", repo)
+           .replace("{{repo_name}}", repo.split("/")[1]).replace("{{branch}}", BRANCH))
+    write_page("add", "add", add, head='<meta name="robots" content="noindex">')
     counts = ", ".join(f"{len(items)} {page}" for _, page, items in journals)
     print(f"built {len(pages)} pages, {len(entries)} coffee entries, {counts} -> {OUT.relative_to(ROOT)}/")
 
