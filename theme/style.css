@@ -64,3 +64,5 @@ ul.films { list-style: none; padding: 0; }
 ul.films li { margin: 0 0 .5rem; }
 ul.films .mute { font-size: .72rem; }
 .comment { color: var(--mute); font-style: italic; }
+.book::after { content: ""; display: block; clear: both; }
+img.cover { float: right; width: 6.5rem; margin: .2rem 0 .8rem 1.2rem; border: 1px solid var(--line); }

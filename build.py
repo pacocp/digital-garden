@@ -3,6 +3,9 @@
 
     docs/**/*.md          -> site/<slug>.html   (flat, like 100r)
     journal/coffee/*.md   -> site/coffee-journal.html + one page per coffee
+    journal/books/*.md    -> site/books.html     (one file per book)
+    journal/movies.txt    -> site/movies.html    (one line per movie)
+    journal/beers.txt     -> site/beers.html     (one line per beer)
     journal/log.txt       -> hand-written lines on the home log
     media/                -> site/media/        (photos resized)
 
@@ -14,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
@@ -34,8 +38,7 @@ DITHER = "--dither" in sys.argv
 
 # Which section a page belongs to. Anything not listed is "knowledge".
 SECTIONS = {
-    "books": "collections", "papers": "collections", "movies": "collections",
-    "quotes": "collections", "beers": "collections", "coffee": "collections",
+    "papers": "collections", "quotes": "collections", "coffee": "collections",
     "languages": "collections", "useful-resources": "collections",
 }
 
@@ -58,6 +61,7 @@ esc = html.escape
 
 
 def slugify(text):
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()  # días -> dias
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
@@ -357,56 +361,116 @@ def build_coffee(entries):
     return coffees
 
 
-# --- movies -----------------------------------------------------------------
+# --- one-line lists (movies, beers) -------------------------------------------
+# journal/<name>.txt, one line each: date | title | two details | rating | comment
+# date can be 2026-12-09, 2026-12, 2026, or "-" when unknown.
+
+LISTS = [
+    dict(name="movies", title="Movies", details=("director", "year"),
+         intro="Movies and series I have watched, newest first."),
+    dict(name="beers", title="Beers", details=("brewery", "style"),
+         intro="Beers I have tried, newest first."),
+]
+
 
 def inline_md(text):
     return re.sub(r"^<p>|</p>$", "", render_md(text)) if text else ""
 
 
-def load_movies():
-    """journal/movies.txt: 'date | title | director | year | rating | comment' per line."""
-    f = JOURNAL / "movies.txt"
-    movies, seen = [], Counter()
+def load_list(name):
+    f = JOURNAL / f"{name}.txt"
+    items, seen = [], Counter()
     for n, line in enumerate(f.read_text().splitlines() if f.exists() else [], 1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        fields = [x.strip() for x in line.split("|", 5)] + [""] * 6
-        when, title, by, year, rating, comment = fields[:6]
-        if not re.fullmatch(r"\d{4}(-\d{2}(-\d{2})?)?", when) or not title:
-            print(f"journal/movies.txt:{n}: skipped, expected 'date | title | ...': {line}")
+        when, title, d1, d2, rating, comment = ([x.strip() for x in line.split("|", 5)] + [""] * 6)[:6]
+        if not re.fullmatch(r"-|\d{4}(-\d{2}(-\d{2})?)?", when) or not title:
+            print(f"journal/{name}.txt:{n}: skipped, expected 'date | title | ...': {line}")
             continue
-        mid = slugify(f"{title} {year}") or "movie"
-        seen[mid] += 1
-        if seen[mid] > 1:  # watched again
-            mid += f"-{seen[mid]}"
-        movies.append(dict(id=mid, date=when, title=title, by=by, year=year,
-                           rating=rating if re.fullmatch(r"[0-5](\.5)?", rating) else "",
-                           comment=inline_md(comment)))
-    movies.sort(key=lambda m: m["date"], reverse=True)  # stable: same date keeps file order
-    return movies
+        iid = slugify(f"{title} {d2}") or "item"
+        seen[iid] += 1
+        if seen[iid] > 1:  # had it again
+            iid += f"-{seen[iid]}"
+        items.append(dict(id=iid, date="" if when == "-" else when, title=title,
+                          details=[d for d in (d1, d2) if d],
+                          rating=rating if re.fullmatch(r"[0-5](\.5)?", rating) else "",
+                          comment=inline_md(comment)))
+    items.sort(key=lambda i: i["date"], reverse=True)  # stable: same date keeps file order
+    return items
 
 
-def build_movies(movies):
+def build_list(spec, items):
     years = defaultdict(list)
-    for m in movies:
-        years[m["date"][:4]].append(m)
-    body = ["<p>Movies and series I have watched, newest first.</p>",
-            '<p class="months">' + " ".join(f'<a href="#y{y}">{y}</a>' for y in years) + "</p>"]
-    for y, ms in years.items():
-        body.append(f'<h2 id="y{y}">{y} <span class="mute">({len(ms)})</span></h2><ul class="films">')
-        for m in ms:
-            credit = ", ".join(esc(x) for x in (m["by"], m["year"]) if x)
-            line = f'<b>{esc(m["title"])}</b>'
-            if credit:
-                line += f' <span class="mute">{credit}</span>'
-            if m["rating"]:
-                line += f' <span class="rating">{stars(m["rating"])}</span>'
-            if m["comment"]:
-                line += f'<br><span class="comment">{m["comment"]}</span>'
-            body.append(f'<li id="{m["id"]}">{line}</li>')
+    for i in items:
+        years[i["date"][:4] or "earlier"].append(i)
+    body = [f"<p>{spec['intro']}</p>"]
+    if len(years) > 1:
+        body.append('<p class="months">' + " ".join(f'<a href="#y{y}">{y}</a>' for y in years) + "</p>")
+    for y, its in years.items():
+        body.append(f'<h2 id="y{y}">{y} <span class="mute">({len(its)})</span></h2><ul class="films">')
+        for i in its:
+            line = f'<b>{esc(i["title"])}</b>'
+            if i["details"]:
+                line += f' <span class="mute">{esc(", ".join(i["details"]))}</span>'
+            if i["rating"]:
+                line += f' <span class="rating">{stars(i["rating"])}</span>'
+            if i["comment"]:
+                line += f'<br><span class="comment">{i["comment"]}</span>'
+            body.append(f'<li id="{i["id"]}">{line}</li>')
         body.append("</ul>")
-    write_page("movies", "movies", "".join(body), here="collections")
+    write_page(spec["name"], spec["name"], "".join(body), here="collections")
+
+
+# --- books (one file per book) -------------------------------------------------
+# journal/books/<date>-<name>.md with front matter: date, title, author, rating.
+# A cover image with the same name is picked up.
+
+BOOKS = JOURNAL / "books"
+
+
+def load_books():
+    books = []
+    for src in sorted(BOOKS.glob("*.md")) if BOOKS.exists() else []:
+        if src.name.startswith("_"):
+            continue
+        meta, body = front_matter(src.read_text())
+        m = re.match(r"\d{4}(-\d{2}(-\d{2})?)?", src.stem)
+        when = meta.get("date") or (m.group(0) if m else "")
+        cover = None
+        for c in [src.with_suffix(e) for e in IMAGE_EXT] + [src.with_suffix(e.upper()) for e in IMAGE_EXT]:
+            if c.exists():
+                cover = "media/books/" + process_image(c, OUT / "media" / "books", src.stem)
+                break
+        books.append(dict(id=src.stem, date=when, title=meta.get("title") or src.stem,
+                          author=meta.get("author", ""), rating=meta.get("rating", ""),
+                          cover=cover, body=render_md(body) if body else ""))
+    books.sort(key=lambda b: b["date"], reverse=True)
+    return books
+
+
+def build_books(books):
+    years = defaultdict(list)
+    for bk in books:
+        years[bk["date"][:4] or "earlier"].append(bk)
+    body = ["<p>Books I have read, and what I thought of them.</p>"]
+    if len(years) > 1:
+        body.append('<p class="months">' + " ".join(f'<a href="#y{y}">{y}</a>' for y in years) + "</p>")
+    for y, bks in years.items():
+        body.append(f'<h2 id="y{y}">{y} <span class="mute">({len(bks)})</span></h2>')
+        for bk in bks:
+            meta = [esc(x) for x in (bk["author"],) if x]
+            if bk["rating"]:
+                meta.append(f'<span class="rating">{stars(bk["rating"])}</span>')
+            out = [f'<article class="entry book" id="{bk["id"]}">']
+            if bk["cover"]:
+                out.append(f'<img class="cover" src="{bk["cover"]}" alt="{esc(bk["title"])}" loading="lazy">')
+            out.append(f'<h3>{esc(bk["title"])}</h3>')
+            if meta:
+                out.append(f'<p class="meta">{" · ".join(meta)}</p>')
+            out.append(bk["body"] + "</article>")
+            body.append("".join(out))
+    write_page("books", "books", "".join(body), here="collections")
 
 
 # --- home log -----------------------------------------------------------------
@@ -424,11 +488,13 @@ def load_log_lines():
     return items
 
 
-def build_home(pages, entries, movies):
-    months = defaultdict(lambda: dict(notes=[], coffee=[], movies=[], edits=set()))
-    for mv in movies:
-        if len(mv["date"]) >= 7:  # only movies with a month go on the log
-            months[mv["date"][:7]]["movies"].append(mv)
+def build_home(pages, entries, journals):
+    """journals: [(label, page, items)] whose items have date, id, title, rating."""
+    months = defaultdict(lambda: dict(notes=[], coffee=[], edits=set(), journals=defaultdict(list)))
+    for label, page, items in journals:
+        for i in items:
+            if len(i["date"]) >= 7:  # only things with at least a month go on the log
+                months[i["date"][:7]]["journals"][(label, page)].append(i)
     for day, text in load_log_lines():
         months[day[:7]]["notes"].append(text)
     for e in entries:
@@ -457,12 +523,12 @@ def build_home(pages, entries, movies):
                 + (f' <span class="rating">{stars(e["rating"])}</span>' if e["rating"] else "")
                 for e in m["coffee"])
             items.append(f"<li><b>Coffee:</b> {cups}</li>")
-        if m["movies"]:
-            films = ", ".join(
-                f'<a href="movies.html#{mv["id"]}">{esc(mv["title"])}</a>'
-                + (f' <span class="rating">{stars(mv["rating"])}</span>' if mv["rating"] else "")
-                for mv in m["movies"])
-            items.append(f"<li><b>Movies:</b> {films}</li>")
+        for (label, page), its in m["journals"].items():
+            things = ", ".join(
+                f'<a href="{page}.html#{i["id"]}">{esc(i["title"])}</a>'
+                + (f' <span class="rating">{stars(i["rating"])}</span>' if i["rating"] else "")
+                for i in its)
+            items.append(f"<li><b>{label}:</b> {things}</li>")
         if m["edits"]:
             edited = ", ".join(f'<a href="{s}.html">{esc(pages[s]["title"])}</a>'
                                for s in sorted(m["edits"], key=lambda s: pages[s]["title"].lower()))
@@ -500,19 +566,26 @@ def main():
     pages = load_docs(git_history())
     link_pages(pages)
     build_docs(pages)
-    movies = load_movies()
-    build_movies(movies)
-    # list it with the collections, dated by the last movie
-    pages["movies"] = dict(slug="movies", title="Movies", folder=None, section="collections",
-                           updated=movies[0]["date"] if movies else TODAY, edits=[], links=set())
+    journals = []
+    for spec in LISTS:
+        items = load_list(spec["name"])
+        build_list(spec, items)
+        journals.append((spec["title"], spec["name"], items))
+    books = load_books()
+    build_books(books)
+    journals.insert(0, ("Books", "books", books))
+    for label, page, items in journals:  # list them with the collections
+        dated = [i["date"] for i in items if i["date"]]
+        pages[page] = dict(slug=page, title=label, folder=None, section="collections",
+                           updated=max(dated) if dated else TODAY, edits=[], links=set())
     for section in ("knowledge", "collections"):
         write_page(section, section, section_list(pages, section), here=section)
     entries = load_coffee()
     coffees = build_coffee(entries)
-    build_home(pages, entries, movies)
+    build_home(pages, entries, journals)
     build_all_pages(pages, coffees)
-    print(f"built {len(pages)} pages, {len(entries)} coffee entries, "
-          f"{len(movies)} movies -> {OUT.relative_to(ROOT)}/")
+    counts = ", ".join(f"{len(items)} {page}" for _, page, items in journals)
+    print(f"built {len(pages)} pages, {len(entries)} coffee entries, {counts} -> {OUT.relative_to(ROOT)}/")
 
 
 if __name__ == "__main__":
