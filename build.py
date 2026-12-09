@@ -44,7 +44,7 @@ SECTIONS = {
 
 # label, page, drawing in theme/art/
 NAV = [("log", "index.html", "log"), ("knowledge", "knowledge.html", "knowledge"),
-       ("collections", "collections.html", "collections"),
+       ("books", "books.html", "books"), ("collections", "collections.html", "collections"),
        ("coffee", "coffee-journal.html", "coffee")]
 
 ROOT = Path(__file__).resolve().parent
@@ -474,7 +474,7 @@ def build_books(books):
                 out.append(f'<p class="meta">{" · ".join(meta)}</p>')
             out.append(bk["body"] + "</article>")
             body.append("".join(out))
-    write_page("books", "books", "".join(body), here="collections")
+    write_page("books", "books", "".join(body), here="books")
 
 
 # --- home log -----------------------------------------------------------------
