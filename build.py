@@ -423,8 +423,8 @@ def build_list(spec, items):
 
 
 # --- books (one file per book) -------------------------------------------------
-# journal/books/<date>-<name>.md with front matter: date, title, author, rating.
-# A cover image with the same name is picked up.
+# journal/books/<date>-<name>.md with front matter: date, title, author, rating, cover.
+# cover can be an image URL; a local image with the same name as the file wins.
 
 BOOKS = JOURNAL / "books"
 
@@ -437,7 +437,7 @@ def load_books():
         meta, body = front_matter(src.read_text())
         m = re.match(r"\d{4}(-\d{2}(-\d{2})?)?", src.stem)
         when = meta.get("date") or (m.group(0) if m else "")
-        cover = None
+        cover = meta.get("cover") if re.match(r"https?://", meta.get("cover", "")) else None
         for c in [src.with_suffix(e) for e in IMAGE_EXT] + [src.with_suffix(e.upper()) for e in IMAGE_EXT]:
             if c.exists():
                 cover = "media/books/" + process_image(c, OUT / "media" / "books", src.stem)
@@ -460,11 +460,15 @@ def build_books(books):
         body.append(f'<h2 id="y{y}">{y} <span class="mute">({len(bks)})</span></h2>')
         for bk in bks:
             meta = [esc(x) for x in (bk["author"],) if x]
+            if len(bk["date"]) > 4:
+                meta.append(f"read {bk['date']}")
             if bk["rating"]:
                 meta.append(f'<span class="rating">{stars(bk["rating"])}</span>')
-            out = [f'<article class="entry book" id="{bk["id"]}">']
+            short = "" if bk["body"] else " short"
+            out = [f'<article class="entry book{short}" id="{bk["id"]}">']
             if bk["cover"]:
-                out.append(f'<img class="cover" src="{bk["cover"]}" alt="{esc(bk["title"])}" loading="lazy">')
+                out.append(f'<img class="cover" src="{esc(bk["cover"])}" alt="{esc(bk["title"])}" '
+                           f'loading="lazy" referrerpolicy="no-referrer">')
             out.append(f'<h3>{esc(bk["title"])}</h3>')
             if meta:
                 out.append(f'<p class="meta">{" · ".join(meta)}</p>')
