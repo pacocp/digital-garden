@@ -514,7 +514,7 @@ def build_home(pages, entries, journals):
                 months[d[:7]]["edits"].add(p["slug"])
 
     intro = pages.get("index", {}).get("text", "")
-    body = [render_md(intro)]  # no images on the home page
+    body = [art("home", "scene"), render_md(intro)]  # the pixel scene, but no photos
     order = sorted(months, reverse=True)
     body.append('<p class="months">' + " ".join(
         f'<a href="#{month_id(ym)}">{month_name(ym)[:3].lower()} {ym[:4]}</a>' for ym in order) + "</p>")
