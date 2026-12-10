@@ -514,17 +514,13 @@ def build_home(pages, entries, journals):
                 months[d[:7]]["edits"].add(p["slug"])
 
     intro = pages.get("index", {}).get("text", "")
-    body = [art("home", "scene"), render_md(intro)]
+    body = [render_md(intro)]  # no images on the home page
     order = sorted(months, reverse=True)
     body.append('<p class="months">' + " ".join(
         f'<a href="#{month_id(ym)}">{month_name(ym)[:3].lower()} {ym[:4]}</a>' for ym in order) + "</p>")
     for ym in order:
         m = months[ym]
         body.append(f'<h2 id="{month_id(ym)}">{month_name(ym)}</h2>')
-        photo = next((e for e in m["coffee"] if e["image"]), None)
-        if photo:
-            body.append(f'<a href="coffee-journal.html#{photo["id"]}"><img class="banner" '
-                        f'src="{photo["image"]}" alt="{esc(photo["name"])}" loading="lazy"></a>')
         items = [f"<li>{t}</li>" for t in m["notes"]]
         if m["coffee"]:
             cups = ", ".join(
