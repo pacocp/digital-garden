@@ -8,3 +8,4 @@
 - "Vive como si fueses a ser inmortal" -- Miguel Rellán
 - "En esta vida solo da tiempo a ser amateur" -- Charles Chaplin
 - "El amor es una partitura que se escribe mientras la tocamos" -- Unknown
+- "La mejora no es un camino que se recorre en linea recta" -- Daniel Toca
